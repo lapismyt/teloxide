@@ -84,6 +84,17 @@ pub struct Message {
     /// connected business account.
     pub sender_business_bot: Option<User>,
 
+    /// Unique identifier for a guest query.
+    pub guest_query_id: Option<String>,
+
+    /// For a message sent by a guest bot, this is the user whose original
+    /// message triggered the bot's response.
+    pub guest_bot_caller_user: Option<User>,
+
+    /// For a message sent by a guest bot, this is the chat whose original
+    /// message triggered the bot's response.
+    pub guest_bot_caller_chat: Option<Chat>,
+
     #[serde(flatten)]
     pub kind: MessageKind,
 }
@@ -137,6 +148,7 @@ pub enum MessageKind {
     SuggestedPostPaid(MessageSuggestedPostPaid),
     SuggestedPostRefunded(MessageSuggestedPostRefunded),
     GiftInfo(MessageGiftInfo),
+    GiftUpgradeSent(MessageGiftUpgradeSent),
     UniqueGiftInfo(MessageUniqueGiftInfo),
     ChatOwnerLeft(MessageChatOwnerLeft),
     ChatOwnerChanged(MessageChatOwnerChanged),
@@ -163,7 +175,7 @@ impl<'de> Deserialize<'de> for MessageKind {
 
         macro_rules! deserialize_variant {
             ($field:literal, $variant:ident, $ty:ty) => {
-                if value.get($field).is_some() {
+                if value.get($field).is_some_and(|v| !v.is_null()) {
                     return serde_json::from_value::<$ty>(value)
                         .map(Self::$variant)
                         .map_err(de::Error::custom);
@@ -261,6 +273,7 @@ impl<'de> Deserialize<'de> for MessageKind {
             MessageSuggestedPostRefunded
         );
         deserialize_variant!("gift", GiftInfo, MessageGiftInfo);
+        deserialize_variant!("gift_upgrade_sent", GiftUpgradeSent, MessageGiftUpgradeSent);
         deserialize_variant!("unique_gift", UniqueGiftInfo, MessageUniqueGiftInfo);
         deserialize_variant!("chat_owner_left", ChatOwnerLeft, MessageChatOwnerLeft);
         deserialize_variant!("chat_owner_changed", ChatOwnerChanged, MessageChatOwnerChanged);
@@ -281,7 +294,10 @@ impl<'de> Deserialize<'de> for MessageKind {
             return Ok(Self::Empty {});
         }
 
-        serde_json::from_value::<MessageCommon>(value).map(Self::Common).map_err(de::Error::custom)
+        match serde_json::from_value::<MessageCommon>(value) {
+            Ok(common) => Ok(Self::Common(common)),
+            Err(_) => Ok(Self::Empty {}),
+        }
     }
 }
 
@@ -343,17 +359,6 @@ pub struct MessageCommon {
     /// Persistent identifier of the specific poll option that is being replied
     /// to.
     pub reply_to_poll_option_id: Option<String>,
-
-    /// Unique identifier for a guest query.
-    pub guest_query_id: Option<String>,
-
-    /// For a message sent by a guest bot, this is the user whose original
-    /// message triggered the bot's response.
-    pub guest_bot_caller_user: Option<User>,
-
-    /// For a message sent by a guest bot, this is the chat whose original
-    /// message triggered the bot's response.
-    pub guest_bot_caller_chat: Option<Chat>,
 
     /// If the sender of the message boosted the chat, the number of boosts
     /// added by the user
@@ -602,8 +607,10 @@ pub enum MediaKind {
     Game(MediaGame),
     Venue(MediaVenue),
     Location(MediaLocation),
-    Photo(MediaPhoto),
+    // `LivePhoto` must be in front of `Photo`, Telegram duplicates the `photo`
+    // field on live photo messages for backward compatibility
     LivePhoto(MediaLivePhoto),
+    Photo(MediaPhoto),
     Poll(MediaPoll),
     Checklist(MediaChecklist),
     Sticker(MediaSticker),
@@ -1115,6 +1122,15 @@ pub struct MessageSuggestedPostRefunded {
 pub struct MessageGiftInfo {
     /// Service message: a regular gift was sent or received
     pub gift: GiftInfo,
+}
+
+#[serde_with::skip_serializing_none]
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[cfg_attr(test, derive(schemars::JsonSchema))]
+pub struct MessageGiftUpgradeSent {
+    /// Service message: upgrade of a gift was purchased after the gift was
+    /// sent
+    pub gift_upgrade_sent: GiftInfo,
 }
 
 #[serde_with::skip_serializing_none]
@@ -2640,6 +2656,9 @@ mod tests {
                     }),
                 },
                 sender_business_bot: None,
+                guest_query_id: None,
+                guest_bot_caller_user: None,
+                guest_bot_caller_chat: None,
                 kind: MessageKind::ChatShared(MessageChatShared {
                     chat_shared: ChatShared {
                         request_id: RequestId(348349),
@@ -3329,10 +3348,6 @@ mod tests {
                     language_code: None,
                     is_premium: false,
                     added_to_attachment_menu: false,
-                    supports_guest_queries: false,
-                    has_topics_enabled: false,
-                    allows_users_to_create_topics: false,
-                    can_manage_bots: false,
                 }],
                 additional_chat_count: None,
                 premium_subscription_month_count: Some(6),
@@ -3587,6 +3602,7 @@ mod tests {
             "unique_gift": {
                 "gift": {
                     "base_name": "name",
+                    "gift_id": "gift_id",
                     "name": "name",
                     "number": 123,
                     "model": {
@@ -3639,6 +3655,64 @@ mod tests {
         assert_eq!(message.unique_gift_info().unwrap().origin, UniqueGiftOrigin::Resale);
         assert_eq!(message.unique_gift_info().unwrap().gift.name, "name");
         assert_eq!(message.unique_gift_info().unwrap().gift.backdrop.rarity_per_mille, 123);
+    }
+
+    #[test]
+    fn live_photo_is_prioritized_over_photo() {
+        let json = r#"{
+            "message_id": 1,
+            "chat": {"id": 1, "first_name": "Test", "type": "private"},
+            "date": 0,
+            "photo": [
+                {"file_id": "photo", "file_unique_id": "photo_unique", "width": 100, "height": 100}
+            ],
+            "live_photo": {
+                "photo": [
+                    {"file_id": "photo", "file_unique_id": "photo_unique", "width": 100, "height": 100}
+                ],
+                "file_id": "live_file",
+                "file_unique_id": "live_file_unique",
+                "width": 100,
+                "height": 100,
+                "duration": 1
+            }
+        }"#;
+
+        let message: Message = from_str(json).unwrap();
+        assert_matches!(
+            message.kind,
+            MessageKind::Common(MessageCommon { media_kind: MediaKind::LivePhoto(..), .. })
+        );
+    }
+
+    #[test]
+    fn null_optional_variants_are_treated_as_absent() {
+        let json = r#"{
+            "message_id": 1,
+            "chat": {"id": 1, "first_name": "Test", "type": "private"},
+            "date": 0,
+            "text": "hello",
+            "gift": null,
+            "gift_upgrade_sent": null,
+            "unique_gift": null
+        }"#;
+
+        let message: Message = from_str(json).unwrap();
+        assert_matches!(message.kind, MessageKind::Common(..));
+        assert_eq!(message.text(), Some("hello"));
+    }
+
+    #[test]
+    fn unknown_message_kind_falls_back_to_empty() {
+        let json = r#"{
+            "message_id": 1,
+            "chat": {"id": 1, "first_name": "Test", "type": "private"},
+            "date": 0,
+            "some_future_service_message": {"foo": "bar"}
+        }"#;
+
+        let message: Message = from_str(json).unwrap();
+        assert_matches!(message.kind, MessageKind::Empty {});
     }
 
     #[test]

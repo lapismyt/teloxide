@@ -363,6 +363,11 @@ Schema(
                     descr: Doc(md: "Protects the contents of sent messages from forwarding and saving"),
                 ),
                 Param(
+                    name: "message_effect_id",
+                    ty: Option(RawTy("EffectId")),
+                    descr: Doc(md: "Unique identifier of the message effect to be added to the message; for private chats only"),
+                ),
+                Param(
                     name: "message_id",
                     ty: RawTy("MessageId"),
                     descr: Doc(md: "Message identifier in the chat specified in _from\\_chat\\_id_")
@@ -508,6 +513,11 @@ Schema(
                     name: "allow_paid_broadcast",
                     ty: Option(bool),
                     descr: Doc(md: "Pass `true` to allow up to 1000 messages per second, ignoring broadcasting limits for a fee of 0.1 Telegram Stars per message. The relevant Stars will be withdrawn from the bot's balance"),
+                ),
+                Param(
+                    name: "message_effect_id",
+                    ty: Option(RawTy("EffectId")),
+                    descr: Doc(md: "Unique identifier of the message effect to be added to the message; for private chats only"),
                 ),
                 Param(
                     name: "suggested_post_parameters",
@@ -2261,9 +2271,39 @@ Schema(
                     descr: Doc(md: "True, if the poll allows multiple answers, ignored for polls in quiz mode, defaults to False")
                 ),
                 Param(
-                    name: "correct_option_id",
-                    ty: Option(u8),
-                    descr: Doc(md: "0-based identifier of the correct answer option, required for polls in quiz mode")
+                    name: "allows_revoting",
+                    ty: Option(bool),
+                    descr: Doc(md: "True, if the poll allows to change the chosen answer options, defaults to False")
+                ),
+                Param(
+                    name: "shuffle_options",
+                    ty: Option(bool),
+                    descr: Doc(md: "True, if the order of the answer options is shuffled, defaults to False")
+                ),
+                Param(
+                    name: "allow_adding_options",
+                    ty: Option(bool),
+                    descr: Doc(md: "True, if users can add new answer options to the poll, defaults to False")
+                ),
+                Param(
+                    name: "hide_results_until_closes",
+                    ty: Option(bool),
+                    descr: Doc(md: "True, if the poll results are hidden until the poll closes, defaults to False")
+                ),
+                Param(
+                    name: "members_only",
+                    ty: Option(bool),
+                    descr: Doc(md: "True, if voting is limited to users who have been members of the chat where the poll was originally sent for more than 24 hours, defaults to False")
+                ),
+                Param(
+                    name: "country_codes",
+                    ty: Option(ArrayOf(String)),
+                    descr: Doc(md: "A JSON-serialized list of 0-100 two-letter ISO 3166-1 alpha-2 country codes indicating the countries from which users can vote")
+                ),
+                Param(
+                    name: "correct_option_ids",
+                    ty: Option(ArrayOf(u8)),
+                    descr: Doc(md: "A JSON-serialized list of 0-based identifiers of the correct answer options, required for polls in quiz mode")
                 ),
                 Param(
                     name: "explanation",
@@ -2284,9 +2324,14 @@ Schema(
                     descr: Doc(md: "List of special entities that appear in the poll explanation, which can be specified instead of _parse\\_mode_"),
                 ),
                 Param(
+                    name: "explanation_media",
+                    ty: Option(RawTy("InputPollMedia")),
+                    descr: Doc(md: "A JSON-serialized object describing the media added to the quiz explanation")
+                ),
+                Param(
                     name: "open_period",
-                    ty: Option(u16),
-                    descr: Doc(md: "Amount of time in seconds the poll will be active after creation, 5-600. Can't be used together with close_date.")
+                    ty: Option(u32),
+                    descr: Doc(md: "Amount of time in seconds the poll will be active after creation, 5-2628000. Can't be used together with close_date.")
                 ),
                 Param(
                     name: "close_date",
@@ -2297,6 +2342,29 @@ Schema(
                     name: "is_closed",
                     ty: Option(bool),
                     descr: Doc(md: "Pass True, if the poll needs to be immediately closed. This can be useful for poll preview.")
+                ),
+                Param(
+                    name: "description",
+                    ty: Option(String),
+                    descr: Doc(md: "Description of the poll, 0-1024 characters after entities parsing")
+                ),
+                Param(
+                    name: "description_parse_mode",
+                    ty: Option(RawTy("ParseMode")),
+                    descr: Doc(
+                        md: "Mode for parsing entities in the poll description. See [formatting options] for more details.",
+                        md_links: {"formatting options": "https://core.telegram.org/bots/api#formatting-options"}
+                    )
+                ),
+                Param(
+                    name: "description_entities",
+                    ty: Option(ArrayOf(RawTy("MessageEntity"))),
+                    descr: Doc(md: "List of special entities that appear in the poll description, which can be specified instead of _description\\_parse\\_mode_"),
+                ),
+                Param(
+                    name: "media",
+                    ty: Option(RawTy("InputPollMedia")),
+                    descr: Doc(md: "A JSON-serialized object describing the media added to the poll description")
                 ),
                 Param(
                     name: "disable_notification",
@@ -2842,6 +2910,11 @@ Schema(
                     ty: Option(bool),
                     descr: Doc(md: "Pass True if the administrator can manage direct messages within the channel and decline suggested posts; for channels only")
                 ),
+                Param(
+                    name: "can_manage_tags",
+                    ty: Option(bool),
+                    descr: Doc(md: "Pass True if the administrator can edit tags of other users")
+                ),
             ],
         ),
         Method(
@@ -3334,6 +3407,11 @@ Schema(
                     name: "chat_id",
                     ty: RawTy("Recipient"),
                     descr: Doc(md: "Unique identifier for the target chat or username of the target channel (in the format `@channelusername`)")
+                ),
+                Param(
+                    name: "return_bots",
+                    ty: Option(bool),
+                    descr: Doc(md: "Pass True to include other bots in the returned list")
                 ),
             ],
         ),
@@ -5467,14 +5545,24 @@ Schema(
                     descr: Doc(md: "Pass _true_ to exclude gifts that can be purchased an unlimited number of times")
                 ),
                 Param(
-                    name: "exclude_limited",
+                    name: "exclude_limited_upgradable",
                     ty: Option(bool),
-                    descr: Doc(md: "Pass _true_ to exclude gifts that can be purchased a limited number of times")
+                    descr: Doc(md: "Pass _true_ to exclude gifts that can be purchased a limited number of times and can be upgraded to unique")
+                ),
+                Param(
+                    name: "exclude_limited_non_upgradable",
+                    ty: Option(bool),
+                    descr: Doc(md: "Pass _true_ to exclude gifts that can be purchased a limited number of times and cannot be upgraded to unique")
                 ),
                 Param(
                     name: "exclude_unique",
                     ty: Option(bool),
                     descr: Doc(md: "Pass _true_ to exclude unique gifts")
+                ),
+                Param(
+                    name: "exclude_from_blockchain",
+                    ty: Option(bool),
+                    descr: Doc(md: "Pass _true_ to exclude gifts that were assigned from the TON blockchain and cannot be resold")
                 ),
                 Param(
                     name: "sort_by_price",

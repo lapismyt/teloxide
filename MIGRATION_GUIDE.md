@@ -6,20 +6,27 @@ Note that the list of required changes is not fully exhaustive and it may lack s
 ### teloxide-core
 
 Bot API 10.0 support adds new public fields to several structs, including
-`User`, `Message`, `MessageCommon`, `KeyboardButton`, `InlineKeyboardButton`,
+`Me`, `Message`, `MessageCommon`, `KeyboardButton`, `InlineKeyboardButton`,
 `ChatPermissions`, chat member variants, gift types, poll types and media types.
 If you construct these structs manually, add the new fields explicitly:
 
 ```diff
- User {
-     id,
-     is_bot,
-     first_name,
-     last_name,
-     username,
-     language_code,
-     is_premium,
-     added_to_attachment_menu,
+ Me {
+     user: User {
+         id,
+         is_bot,
+         first_name,
+         last_name,
+         username,
+         language_code,
+         is_premium,
+         added_to_attachment_menu,
+     },
+     can_join_groups,
+     can_read_all_group_messages,
+     supports_inline_queries,
+     can_connect_to_business,
+     has_main_web_app,
 +    supports_guest_queries: false,
 +    has_topics_enabled: false,
 +    allows_users_to_create_topics: false,
@@ -29,6 +36,47 @@ If you construct these structs manually, add the new fields explicitly:
 
 For optional fields, use `None`; for new boolean flags, use `false` unless you
 need a different value.
+
+The `supports_guest_queries`, `has_topics_enabled`,
+`allows_users_to_create_topics` and `can_manage_bots` fields were moved from
+`User` to `Me` (the type returned by `get_me`), since they are only returned for
+the bot itself.
+
+Other breaking changes in this release:
+
+- `ChatPermissions` now uses `u32` as its underlying bitset type (was `u16`) to
+  fit the new `REACT_TO_MESSAGES` and `EDIT_TAG` permissions.
+- `Poll` and `PollOption` no longer implement `Eq` and `Hash`.
+  `Poll::correct_option_id` was removed, use `Poll::correct_option_ids` instead.
+  `PollOption::persistent_id` is now a required `String`.
+- `InputPollOption` no longer implements `Deserialize`, `PartialEq`, `Eq` or
+  `Hash`. It now has an optional `media: Option<InputPollOptionMedia>` field;
+  new `InputPollOptionMedia` variants are `Animation`, `LivePhoto`, `Location`
+  and `Venue`.
+- `Bot::send_poll` and `Bot::set_business_account_profile_photo` now return
+  `MultipartRequest`, because poll media and profile photos may contain files to
+  upload. `send_poll`'s `correct_option_id` parameter was replaced by
+  `correct_option_ids`, and `open_period` is now `u32`.
+- `get_business_account_gifts`'s `exclude_limited` parameter was replaced by
+  `exclude_limited_upgradable`, `exclude_limited_non_upgradable` and
+  `exclude_from_blockchain`.
+- `UniqueGift::gift_id` is now a required `GiftId` (was `Option<GiftId>`).
+  `UniqueGiftInfo::last_resale_star_count` was removed; use
+  `last_resale_currency` and `last_resale_amount` instead. `UniqueGiftOrigin`
+  gained `GiftedUpgrade` and `Offer` variants.
+- `LivePhoto` and `VideoQuality` now store their file metadata in a flattened
+  `file: FileMeta` field instead of separate `file_id`, `file_unique_id` and
+  `file_size` fields.
+- `MessageEntityKind::DateTime::unix_time` is now `Option<DateTime<Utc>>`
+  instead of `Option<i64>`.
+- `Message` gained `guest_query_id`, `guest_bot_caller_user` and
+  `guest_bot_caller_chat` fields, and `MessageKind` gained the
+  `GiftUpgradeSent` variant (`MessageGiftUpgradeSent`).
+- `ChecklistTask` gained a `completed_by_chat: Option<Chat>` field.
+- `UserRating`'s numeric fields are now signed integers (`i32`) instead of
+  unsigned integers.
+- `KeyboardButtonRequestManagedBot::request_id` is now a `RequestId` instead of
+  `i32`, and the unused `AddedUserId` type alias was removed.
 
 ## 0.16 -> 0.17
 

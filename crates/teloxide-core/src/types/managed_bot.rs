@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use crate::types::{User, UserId};
+use crate::types::{RequestId, User};
 
 /// This object contains information about the bot that was created to be
 /// managed by the current bot.
@@ -41,7 +41,7 @@ pub struct BotAccessSettings {
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct KeyboardButtonRequestManagedBot {
-    pub request_id: i32,
+    pub request_id: RequestId,
     pub suggested_name: Option<String>,
     pub suggested_username: Option<String>,
 }
@@ -82,9 +82,9 @@ pub struct UserProfileAudios {
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct UserRating {
     pub level: i32,
-    pub rating: u32,
-    pub current_level_rating: u32,
-    pub next_level_rating: Option<u32>,
+    pub rating: i32,
+    pub current_level_rating: i32,
+    pub next_level_rating: Option<i32>,
 }
 
 /// Service message about the chat owner leaving the chat.
@@ -105,5 +105,3 @@ pub struct ChatOwnerLeft {
 pub struct ChatOwnerChanged {
     pub new_owner: User,
 }
-
-pub type AddedUserId = UserId;

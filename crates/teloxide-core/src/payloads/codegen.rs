@@ -69,6 +69,7 @@ fn codegen_payloads() {
                     | "EditMessageMedia"
                     | "EditMessageMediaInline"
                     | "CreateNewStickerSet"
+                    | "SendPoll"
             ) {
             "#[derive(Debug, Clone, Serialize)]".to_owned()
         } else {
@@ -198,7 +199,10 @@ fn eq_hash_suitable(method: &Method) -> bool {
             Type::Url | Type::DateTime => true,
 
             Type::RawTy(raw) => {
-                raw != "InputSticker" && raw != "MaskPosition" && raw != "InlineQueryResult"
+                raw != "InputSticker"
+                    && raw != "InputPollOption"
+                    && raw != "MaskPosition"
+                    && raw != "InlineQueryResult"
             }
         }
     }

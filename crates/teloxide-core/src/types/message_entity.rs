@@ -1,5 +1,6 @@
 use std::{cmp, ops::Range};
 
+use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 
 use crate::types::{CustomEmojiId, User, UserId};
@@ -264,11 +265,24 @@ pub enum MessageEntityKind {
     Strikethrough,
     Spoiler,
     Code,
-    Pre { language: Option<String> },
-    TextLink { url: reqwest::Url },
-    TextMention { user: User },
-    CustomEmoji { custom_emoji_id: CustomEmojiId },
-    DateTime { unix_time: Option<i64>, date_time_format: Option<String> },
+    Pre {
+        language: Option<String>,
+    },
+    TextLink {
+        url: reqwest::Url,
+    },
+    TextMention {
+        user: User,
+    },
+    CustomEmoji {
+        custom_emoji_id: CustomEmojiId,
+    },
+    DateTime {
+        #[serde(default, with = "crate::types::serde_opt_date_from_unix_timestamp")]
+        #[cfg_attr(test, schemars(with = "Option<i64>"))]
+        unix_time: Option<DateTime<Utc>>,
+        date_time_format: Option<String>,
+    },
 }
 
 #[cfg(test)]
@@ -354,6 +368,23 @@ mod tests {
             .unwrap()
             .find("language"),
             None
+        );
+    }
+
+    #[test]
+    fn date_time() {
+        use serde_json::from_str;
+
+        let entity = from_str::<MessageEntity>(
+            r#"{"type":"date_time","offset":0,"length":10,"unix_time":1700000000,"date_time_format":"r"}"#,
+        )
+        .unwrap();
+        assert_matches!(
+            entity.kind,
+            MessageEntityKind::DateTime {
+                unix_time: Some(dt),
+                date_time_format: Some(ref format)
+            } if dt.timestamp() == 1700000000 && format == "r"
         );
     }
 

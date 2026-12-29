@@ -1,5 +1,3 @@
-use std::hash::{Hash, Hasher};
-
 use serde::{Deserialize, Serialize};
 
 use crate::types::{InputPollOptionMedia, MessageEntity, ParseMode};
@@ -8,7 +6,7 @@ use crate::types::{InputPollOptionMedia, MessageEntity, ParseMode};
 ///
 /// [The official docs](https://core.telegram.org/bots/api#inputpolloption).
 #[derive(Clone, Debug)]
-#[derive(Serialize, Deserialize)]
+#[derive(Serialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 pub struct InputPollOption {
     /// Option text, 1-100 characters.
@@ -18,23 +16,8 @@ pub struct InputPollOption {
     pub formatting: Option<InputPollOptionFormatting>,
 
     /// Media added to the poll option.
-    #[serde(skip_deserializing, skip_serializing_if = "Option::is_none")]
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub media: Option<InputPollOptionMedia>,
-}
-
-impl PartialEq for InputPollOption {
-    fn eq(&self, other: &Self) -> bool {
-        self.text == other.text && self.formatting == other.formatting
-    }
-}
-
-impl Eq for InputPollOption {}
-
-impl Hash for InputPollOption {
-    fn hash<H: Hasher>(&self, state: &mut H) {
-        self.text.hash(state);
-        self.formatting.hash(state);
-    }
 }
 
 #[derive(Clone, Debug)]
@@ -68,6 +51,10 @@ impl InputPollOption {
 
     pub fn text_entities(self, text_entities: Vec<MessageEntity>) -> Self {
         Self { formatting: Some(InputPollOptionFormatting::TextEntities(text_entities)), ..self }
+    }
+
+    pub fn media(self, media: InputPollOptionMedia) -> Self {
+        Self { media: Some(media), ..self }
     }
 }
 

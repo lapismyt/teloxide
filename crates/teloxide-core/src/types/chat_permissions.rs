@@ -278,10 +278,16 @@ struct ChatPermissionsRaw {
     #[serde(default)]
     can_manage_topics: bool,
 
-    #[serde(default, skip_serializing_if = "Not::not")]
+    // HACK: do not `skip_serializing_if = "Not::not"`, from tg docs:
+    //       > If omitted defaults to the value of `can_send_messages`
+    //       but we don't have two different values for "absent" and "false"...
+    #[serde(default)]
     can_react_to_messages: bool,
 
-    #[serde(default, skip_serializing_if = "Not::not")]
+    // HACK: do not `skip_serializing_if = "Not::not"`, from tg docs:
+    //       > If omitted defaults to the value of `can_pin_messages`
+    //       but we don't have two different values for "absent" and "false"...
+    #[serde(default)]
     can_edit_tag: bool,
 }
 
@@ -394,7 +400,7 @@ mod tests {
         let permissions = ChatPermissions::SEND_MESSAGES
             | ChatPermissions::SEND_AUDIOS
             | ChatPermissions::PIN_MESSAGES;
-        let expected = r#"{"can_send_messages":true,"can_send_audios":true,"can_pin_messages":true,"can_manage_topics":false}"#;
+        let expected = r#"{"can_send_messages":true,"can_send_audios":true,"can_pin_messages":true,"can_manage_topics":false,"can_react_to_messages":false,"can_edit_tag":false}"#;
         let actual = serde_json::to_string(&permissions).unwrap();
         assert_eq!(expected, actual);
     }

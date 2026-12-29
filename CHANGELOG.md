@@ -46,6 +46,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Some dependencies were bumped: `derive_more` to `2.0.1`, `deadpool-redis` to `0.22.0` ([#1408](https://github.com/teloxide/teloxide/pull/1408))
 
+- Support for TBA 10.0 breaking API changes [**BC**]
+  - `Bot::send_poll` and `Bot::set_business_account_profile_photo` now return `MultipartRequest`
+  - Move `supports_guest_queries`, `has_topics_enabled`, `allows_users_to_create_topics` and `can_manage_bots` fields from `User` to `Me`
+  - Widen `ChatPermissions` underlying bitset from `u16` to `u32`
+  - Remove `Eq`/`Hash` from `Poll`, `PollOption` and `InputPollOption`, and remove `Deserialize` from `InputPollOption`
+  - Remove `Poll::correct_option_id` in favor of `correct_option_ids`; replace `send_poll::correct_option_id` with `correct_option_ids`
+  - Replace `get_business_account_gifts::exclude_limited` with `exclude_limited_upgradable`, `exclude_limited_non_upgradable` and `exclude_from_blockchain`
+  - Make `UniqueGift::gift_id` and `PollOption::persistent_id` required, remove `UniqueGiftInfo::last_resale_star_count`, and add `GiftedUpgrade` and `Offer` to `UniqueGiftOrigin`
+  - Flatten `FileMeta` into a `file` field on `LivePhoto` and `VideoQuality`
+  - Change `MessageEntityKind::DateTime::unix_time` to `Option<DateTime<Utc>>`
+  - Add `guest_query_id`, `guest_bot_caller_user`, `guest_bot_caller_chat` fields to `Message` and `GiftUpgradeSent` variant to `MessageKind`
+  - Add `completed_by_chat` to `ChecklistTask`; change `UserRating` fields to `i32`
+  - Change `KeyboardButtonRequestManagedBot::request_id` to `RequestId` and remove `AddedUserId`
+  - See `teloxide-core/CHANGELOG.md` for the full list
+
+### Fixed
+
+- Correctly serialize `ChatPermissions::can_react_to_messages` and `can_edit_tag` when `false`
+- Fix `MessageKind` deserialization with `null` optional fields and prioritize `LivePhoto` over `Photo`
+- Upload poll media via multipart in `send_poll` and apply `ParseMode` adaptor to `answer_guest_query` and all `send_poll` text fields
+
 ## 0.17.0 - 2025-07-11
 
 ### Added

@@ -1,6 +1,7 @@
+use mime::Mime;
 use serde::{Deserialize, Serialize};
 
-use crate::types::{PhotoSize, Seconds};
+use crate::types::{FileMeta, PhotoSize, Seconds};
 
 /// This object represents a live photo.
 ///
@@ -12,12 +13,9 @@ pub struct LivePhoto {
     /// Available sizes of the corresponding static photo.
     pub photo: Option<Vec<PhotoSize>>,
 
-    /// Identifier for the video file, which can be used to download or reuse
-    /// the file.
-    pub file_id: String,
-
-    /// Unique identifier for the video file.
-    pub file_unique_id: String,
+    /// Metadata of the video file.
+    #[serde(flatten)]
+    pub file: FileMeta,
 
     /// Video width as defined by the sender.
     pub width: u32,
@@ -29,8 +27,7 @@ pub struct LivePhoto {
     pub duration: Seconds,
 
     /// MIME type of the file as defined by the sender.
-    pub mime_type: Option<String>,
-
-    /// File size in bytes.
-    pub file_size: Option<u64>,
+    #[serde(default, with = "crate::types::non_telegram_types::mime::opt_deser")]
+    #[cfg_attr(test, schemars(with = "Option<String>"))]
+    pub mime_type: Option<Mime>,
 }

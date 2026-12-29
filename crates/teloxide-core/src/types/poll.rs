@@ -71,11 +71,6 @@ pub struct Poll {
     /// from which users can vote.
     pub country_codes: Option<Vec<String>>,
 
-    /// 0-based identifier of the correct answer option. Available only for
-    /// polls in the quiz mode, which are closed, or was sent (not
-    /// forwarded) by the bot or to the private chat with the bot.
-    pub correct_option_id: Option<u8>,
-
     /// 0-based identifiers of the correct answer options.
     pub correct_option_ids: Option<Vec<u8>>,
 
@@ -127,7 +122,7 @@ pub struct PollOption {
 
     /// Unique identifier of the option, persistent on option addition and
     /// deletion.
-    pub persistent_id: Option<String>,
+    pub persistent_id: String,
 
     /// Media added to the poll option.
     pub media: Option<PollMedia>,
@@ -172,22 +167,27 @@ mod tests {
             "is_closed": false,
             "options": [
                 {
+                    "persistent_id": "1",
                     "text": "1",
                     "voter_count": 1
                 },
                 {
+                    "persistent_id": "2",
                     "text": "2",
                     "voter_count": 0
                 },
                 {
+                    "persistent_id": "3",
                     "text": "3",
                     "voter_count": 0
                 },
                 {
+                    "persistent_id": "4",
                     "text": "4",
                     "voter_count": 0
                 },
                 {
+                    "persistent_id": "5",
                     "text": "5",
                     "voter_count": 0
                 }

@@ -15,9 +15,6 @@ pub struct UniqueGiftInfo {
     /// channels, or `Resale` for gifts bought from other users
     pub origin: UniqueGiftOrigin,
 
-    /// For gifts bought from other users, the price paid for the gift
-    pub last_resale_star_count: Option<u32>,
-
     /// For gifts bought from other users, the currency in which the payment
     /// for the gift was done.
     pub last_resale_currency: Option<String>,
@@ -43,7 +40,9 @@ pub struct UniqueGiftInfo {
 
 /// Origin of the gift. Currently, either `Upgrade` for gifts upgraded from
 /// regular gifts, `Transfer` for gifts transferred from other users or
-/// channels, or `Resale` for gifts bought from other users
+/// channels, `Resale` for gifts bought from other users, `GiftedUpgrade` for
+/// gifts upgraded from a gift that was sent to the user, or `Offer` for gifts
+/// bought using an offer
 #[derive(Clone, Debug, Eq, Hash, PartialEq, Serialize, Deserialize)]
 #[cfg_attr(test, derive(schemars::JsonSchema))]
 #[serde(rename_all = "snake_case")]
@@ -51,6 +50,8 @@ pub enum UniqueGiftOrigin {
     Upgrade,
     Transfer,
     Resale,
+    GiftedUpgrade,
+    Offer,
 }
 
 #[cfg(test)]
@@ -62,6 +63,7 @@ mod tests {
         let data = r#"{
             "gift": {
                 "base_name": "name",
+                "gift_id": "gift_id",
                 "name": "name",
                 "number": 123,
                 "model": {
@@ -114,5 +116,14 @@ mod tests {
         assert_eq!(unique_gift_info.origin, UniqueGiftOrigin::Upgrade);
         assert_eq!(unique_gift_info.gift.name, "name");
         assert_eq!(unique_gift_info.gift.backdrop.rarity_per_mille, 123);
+    }
+
+    #[test]
+    fn origin_variants() {
+        let transferred: UniqueGiftOrigin = serde_json::from_str(r#""gifted_upgrade""#).unwrap();
+        assert_eq!(transferred, UniqueGiftOrigin::GiftedUpgrade);
+
+        let offer: UniqueGiftOrigin = serde_json::from_str(r#""offer""#).unwrap();
+        assert_eq!(offer, UniqueGiftOrigin::Offer);
     }
 }
