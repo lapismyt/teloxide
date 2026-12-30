@@ -419,7 +419,7 @@ impl_visit_parse_modes! {
     CopyMessage => [parse_mode],
     PostStory => [parse_mode],
     EditStory => [parse_mode],
-    SendPoll => [question_parse_mode, explanation_parse_mode, description_parse_mode],
+    SendPoll => [explanation_parse_mode, description_parse_mode],
 }
 
 impl VisitParseModes for AnswerInlineQuery {

@@ -2336,7 +2336,7 @@ Schema(
                 Param(
                     name: "close_date",
                     ty: Option(u64),
-                    descr: Doc(md: "Point in time (Unix timestamp) when the poll will be automatically closed. Must be at least 5 and no more than 600 seconds in the future. Can't be used together with open_period.")
+                    descr: Doc(md: "Point in time (Unix timestamp) when the poll will be automatically closed. Must be at least 5 and no more than 2628000 seconds in the future. Can't be used together with open_period.")
                 ),
                 Param(
                     name: "is_closed",

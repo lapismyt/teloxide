@@ -37,10 +37,8 @@ If you construct these structs manually, add the new fields explicitly:
 For optional fields, use `None`; for new boolean flags, use `false` unless you
 need a different value.
 
-The `supports_guest_queries`, `has_topics_enabled`,
-`allows_users_to_create_topics` and `can_manage_bots` fields were moved from
-`User` to `Me` (the type returned by `get_me`), since they are only returned for
-the bot itself.
+The `Me` struct gained the `supports_guest_queries`, `has_topics_enabled`,
+`allows_users_to_create_topics` and `can_manage_bots` fields.
 
 Other breaking changes in this release:
 
@@ -48,9 +46,9 @@ Other breaking changes in this release:
   fit the new `REACT_TO_MESSAGES` and `EDIT_TAG` permissions.
 - `Poll` and `PollOption` no longer implement `Eq` and `Hash`.
   `Poll::correct_option_id` was removed, use `Poll::correct_option_ids` instead.
-  `PollOption::persistent_id` is now a required `String`.
+  `PollOption` gained a required `persistent_id: String` field.
 - `InputPollOption` no longer implements `Deserialize`, `PartialEq`, `Eq` or
-  `Hash`. It now has an optional `media: Option<InputPollOptionMedia>` field;
+  `Hash`. It gained an optional `media: Option<InputPollOptionMedia>` field;
   new `InputPollOptionMedia` variants are `Animation`, `LivePhoto`, `Location`
   and `Venue`.
 - `Bot::send_poll` and `Bot::set_business_account_profile_photo` now return
@@ -60,23 +58,18 @@ Other breaking changes in this release:
 - `get_business_account_gifts`'s `exclude_limited` parameter was replaced by
   `exclude_limited_upgradable`, `exclude_limited_non_upgradable` and
   `exclude_from_blockchain`.
-- `UniqueGift::gift_id` is now a required `GiftId` (was `Option<GiftId>`).
-  `UniqueGiftInfo::last_resale_star_count` was removed; use
-  `last_resale_currency` and `last_resale_amount` instead. `UniqueGiftOrigin`
-  gained `GiftedUpgrade` and `Offer` variants.
-- `LivePhoto` and `VideoQuality` now store their file metadata in a flattened
-  `file: FileMeta` field instead of separate `file_id`, `file_unique_id` and
-  `file_size` fields.
-- `MessageEntityKind::DateTime::unix_time` is now `Option<DateTime<Utc>>`
-  instead of `Option<i64>`.
+- `UniqueGift` gained a required `gift_id: GiftId` field.
+  `UniqueGiftInfo::last_resale_star_count` was replaced by
+  `last_resale_currency` and `last_resale_amount`. `UniqueGiftOrigin` gained
+  `GiftedUpgrade` and `Offer` variants.
+- `MessageEntityKind` gained a `DateTime` variant with
+  `unix_time: Option<DateTime<Utc>>` and `date_time_format: Option<String>`.
 - `Message` gained `guest_query_id`, `guest_bot_caller_user` and
   `guest_bot_caller_chat` fields, and `MessageKind` gained the
-  `GiftUpgradeSent` variant (`MessageGiftUpgradeSent`).
+  `GiftUpgradeSent` (`MessageGiftUpgradeSent`), `ChatOwnerLeft`,
+  `ChatOwnerChanged`, `ManagedBotCreated`, `PollOptionAdded` and
+  `PollOptionDeleted` variants.
 - `ChecklistTask` gained a `completed_by_chat: Option<Chat>` field.
-- `UserRating`'s numeric fields are now signed integers (`i32`) instead of
-  unsigned integers.
-- `KeyboardButtonRequestManagedBot::request_id` is now a `RequestId` instead of
-  `i32`, and the unused `AddedUserId` type alias was removed.
 
 ## 0.16 -> 0.17
 

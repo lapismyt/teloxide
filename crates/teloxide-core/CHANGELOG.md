@@ -12,8 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for TBA 10.0
   - Add `send_live_photo`, `send_message_draft`, `get_user_profile_audios`, `set_chat_member_tag`, `get_user_personal_chat_messages`, `answer_guest_query`, `get_managed_bot_token`, `replace_managed_bot_token`, `get_managed_bot_access_settings`, `set_managed_bot_access_settings`, `set_my_profile_photo`, `remove_my_profile_photo`, `get_user_gifts`, `get_chat_gifts`, `repost_story`, `save_prepared_keyboard_button`, `delete_message_reaction` and `delete_all_message_reactions` methods
   - Add `GuestMessage` and `ManagedBot` update kinds
-  - Add live photo, managed bot, gift background, poll media, poll option change, profile audio and video quality types
-  - Add TBA 9.3 through 10.0 fields to users, messages, polls, chats, gifts, keyboards, chat members, media and related service-message types [**BC**]
+  - Add live photo, managed bot, gift background, poll media, poll option change, profile audio and video quality types; the new `LivePhoto` and `VideoQuality` types flatten file metadata into a `file: FileMeta` field, `UserRating` uses signed `i32` fields, and `KeyboardButtonRequestManagedBot::request_id` is a `RequestId`
+  - Add `Message` getters for the new TBA 10.0 service message kinds
+  - Add TBA 9.3 through 10.0 fields and variants to existing users, messages, polls, chats, gifts, keyboards, chat members, media and related service-message types [**BC**]
+  - Correctly serialize `ChatPermissions::can_react_to_messages` and `can_edit_tag` even when they are `false`, deserialize service messages with `null` optional fields, prioritize `LivePhoto` over `Photo`, and fall back to `MessageKind::Empty` for unknown service messages
+  - Support uploading poll media files via multipart in `send_poll` and apply parse modes to `answer_guest_query` results and `send_poll` explanation/description fields
 
 - Support for TBA 9.2 ([#1403](https://github.com/teloxide/teloxide/pull/1403))
   - Add `checklist_task_id` field to `ReplyParameters` struct
@@ -37,27 +40,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for TBA 9.2 ([#1403](https://github.com/teloxide/teloxide/pull/1403))
   - `ChatFullInfoPublicKind::Supergroup` is now of type `Box<ChatFullInfoPublicSupergroup>` instead of `ChatFullInfoPublicSupergroup` [**BC**]
 
-- Support for TBA 10.0 migration and API fixes [**BC**]
-  - Move `supports_guest_queries`, `has_topics_enabled`, `allows_users_to_create_topics` and `can_manage_bots` fields from `User` to `Me`
+- Support for TBA 10.0 breaking API changes [**BC**]
+  - `Me` gained `supports_guest_queries`, `has_topics_enabled`, `allows_users_to_create_topics` and `can_manage_bots` fields
   - Widen `ChatPermissions` underlying bitset from `u16` to `u32`
-  - Remove `Eq` and `Hash` from `Poll` and `PollOption`, remove `Poll::correct_option_id` (use `correct_option_ids`), make `PollOption::persistent_id` required, and add poll option media fields
+  - Remove `Eq` and `Hash` from `Poll` and `PollOption`, remove `Poll::correct_option_id` (use `correct_option_ids`), add required `PollOption::persistent_id` and poll option media fields
   - Remove `Deserialize`, `PartialEq`, `Eq` and `Hash` from `InputPollOption`, add its `media` field and `Animation`, `LivePhoto`, `Location` and `Venue` variants to `InputPollOptionMedia`
   - Make `Bot::send_poll` and `Bot::set_business_account_profile_photo` return `MultipartRequest`; replace `send_poll::correct_option_id` with `correct_option_ids` and widen `open_period` to `u32`
   - Replace `get_business_account_gifts::exclude_limited` with `exclude_limited_upgradable`, `exclude_limited_non_upgradable` and `exclude_from_blockchain`
-  - Make `UniqueGift::gift_id` required, remove `UniqueGiftInfo::last_resale_star_count`, and add `GiftedUpgrade` and `Offer` variants to `UniqueGiftOrigin`
-  - Flatten `FileMeta` into a `file` field on `LivePhoto` and `VideoQuality`
-  - Change `MessageEntityKind::DateTime::unix_time` to `Option<DateTime<Utc>>`
-  - Add `guest_query_id`, `guest_bot_caller_user`, `guest_bot_caller_chat` fields to `Message` and `GiftUpgradeSent` variant to `MessageKind`
+  - `UniqueGift` gained a required `gift_id`, `UniqueGiftInfo::last_resale_star_count` was replaced by `last_resale_currency` and `last_resale_amount`, and `UniqueGiftOrigin` gained `GiftedUpgrade` and `Offer` variants
+  - `MessageEntityKind` gained the `DateTime` variant; `Message` gained `guest_query_id`, `guest_bot_caller_user` and `guest_bot_caller_chat` fields; `MessageKind` gained new service-message variants
   - Add `completed_by_chat` field to `ChecklistTask`
-  - Change `UserRating` numeric fields to signed `i32`
-  - Change `KeyboardButtonRequestManagedBot::request_id` to `RequestId` and remove unused `AddedUserId` type alias
 
-### Fixed 
-
-- Correctly serialize `can_react_to_messages` and `can_edit_tag` in `ChatPermissions` even when they are `false`
-- Deserialize `MessageKind` correctly when optional variant fields are `null`, prioritize `LivePhoto` over `Photo`, and fall back to `MessageKind::Empty` for unknown service messages
-- Support uploading poll media files via multipart in `send_poll` and apply parse modes to `answer_guest_query` results and all `send_poll` text fields
-
+### Fixed
 
 - Add local TBA file downloading support in `crate::net::download` ([#1173](https://github.com/teloxide/teloxide/pull/1173))
 

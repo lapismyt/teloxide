@@ -13,8 +13,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Support for TBA 10.0
   - Add request methods introduced in TBA 9.3 through 10.0, including live photos, message drafts, guest queries, managed bots, prepared keyboard buttons, chat gifts, profile photos, story reposting and reaction deletion
   - Add `filter_guest_message` and `filter_managed_bot` update filters to the `UpdateFilterExt` trait
+  - Add `filter_live_photo`, `filter_gift_upgrade_sent`, `filter_chat_owner_left`, `filter_chat_owner_changed`, `filter_managed_bot_created`, `filter_poll_option_added` and `filter_poll_option_deleted` filters to the `MessageFilterExt` trait
+  - Add `Message` getters for the new TBA 10.0 service message kinds
   - Add live photo, managed bot, gift background, poll media, poll option change, profile audio and video quality types
-  - Add TBA 9.3 through 10.0 fields to public API types [**BC**]
+  - Add TBA 9.3 through 10.0 fields and variants to public API types [**BC**]
+  - Correctly deserialize service messages with `null` optional fields and prioritize live photos over photos
+  - Upload poll media files via multipart in `send_poll`, and apply parse modes to `answer_guest_query` results and `send_poll` explanation/description
 - Support for TBA 9.2 ([#1403](https://github.com/teloxide/teloxide/pull/1403))
   - Add `filter_suggested_post_approved`, `filter_suggested_post_approval_failed`, `filter_suggested_post_declined`, `filter_suggested_post_paid`, `filter_suggested_post_refunded` filters to the `MessageFilterExt` trait
   - `ChatFullInfoPublicKind::Supergroup` is now of type `Box<ChatFullInfoPublicSupergroup>` instead of `ChatFullInfoPublicSupergroup` [**BC**]
@@ -48,24 +52,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Support for TBA 10.0 breaking API changes [**BC**]
   - `Bot::send_poll` and `Bot::set_business_account_profile_photo` now return `MultipartRequest`
-  - Move `supports_guest_queries`, `has_topics_enabled`, `allows_users_to_create_topics` and `can_manage_bots` fields from `User` to `Me`
+  - `Me` gained `supports_guest_queries`, `has_topics_enabled`, `allows_users_to_create_topics` and `can_manage_bots` fields
   - Widen `ChatPermissions` underlying bitset from `u16` to `u32`
   - Remove `Eq`/`Hash` from `Poll`, `PollOption` and `InputPollOption`, and remove `Deserialize` from `InputPollOption`
   - Remove `Poll::correct_option_id` in favor of `correct_option_ids`; replace `send_poll::correct_option_id` with `correct_option_ids`
   - Replace `get_business_account_gifts::exclude_limited` with `exclude_limited_upgradable`, `exclude_limited_non_upgradable` and `exclude_from_blockchain`
-  - Make `UniqueGift::gift_id` and `PollOption::persistent_id` required, remove `UniqueGiftInfo::last_resale_star_count`, and add `GiftedUpgrade` and `Offer` to `UniqueGiftOrigin`
-  - Flatten `FileMeta` into a `file` field on `LivePhoto` and `VideoQuality`
-  - Change `MessageEntityKind::DateTime::unix_time` to `Option<DateTime<Utc>>`
-  - Add `guest_query_id`, `guest_bot_caller_user`, `guest_bot_caller_chat` fields to `Message` and `GiftUpgradeSent` variant to `MessageKind`
-  - Add `completed_by_chat` to `ChecklistTask`; change `UserRating` fields to `i32`
-  - Change `KeyboardButtonRequestManagedBot::request_id` to `RequestId` and remove `AddedUserId`
+  - `UniqueGift` gained a required `gift_id`, `PollOption` gained a required `persistent_id`, `UniqueGiftInfo::last_resale_star_count` was replaced by `last_resale_currency` and `last_resale_amount`, and `UniqueGiftOrigin` gained `GiftedUpgrade` and `Offer` variants
+  - `MessageEntityKind` gained the `DateTime` variant and `Message` gained `guest_query_id`, `guest_bot_caller_user` and `guest_bot_caller_chat` fields; `MessageKind` gained new service-message variants
+  - Add `completed_by_chat` to `ChecklistTask`
   - See `teloxide-core/CHANGELOG.md` for the full list
-
-### Fixed
-
-- Correctly serialize `ChatPermissions::can_react_to_messages` and `can_edit_tag` when `false`
-- Fix `MessageKind` deserialization with `null` optional fields and prioritize `LivePhoto` over `Photo`
-- Upload poll media via multipart in `send_poll` and apply `ParseMode` adaptor to `answer_guest_query` and all `send_poll` text fields
 
 ## 0.17.0 - 2025-07-11
 

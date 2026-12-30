@@ -1245,11 +1245,13 @@ mod getters {
     };
 
     use super::{
-        MediaGroupId, MessageChatBackground, MessageChatBoostAdded, MessageForumTopicClosed,
-        MessageForumTopicCreated, MessageForumTopicEdited, MessageForumTopicReopened,
-        MessageGeneralForumTopicHidden, MessageGeneralForumTopicUnhidden, MessageGiftInfo,
-        MessageGiveaway, MessageGiveawayCompleted, MessageGiveawayCreated, MessageGiveawayWinners,
-        MessageMessageAutoDeleteTimerChanged, MessagePaidMessagePriceChanged,
+        MediaGroupId, MessageChatBackground, MessageChatBoostAdded, MessageChatOwnerChanged,
+        MessageChatOwnerLeft, MessageForumTopicClosed, MessageForumTopicCreated,
+        MessageForumTopicEdited, MessageForumTopicReopened, MessageGeneralForumTopicHidden,
+        MessageGeneralForumTopicUnhidden, MessageGiftInfo, MessageGiftUpgradeSent, MessageGiveaway,
+        MessageGiveawayCompleted, MessageGiveawayCreated, MessageGiveawayWinners,
+        MessageManagedBotCreated, MessageMessageAutoDeleteTimerChanged,
+        MessagePaidMessagePriceChanged, MessagePollOptionAdded, MessagePollOptionDeleted,
         MessageUniqueGiftInfo, MessageVideoChatEnded, MessageVideoChatScheduled,
         MessageVideoChatStarted, MessageWebAppData, MessageWriteAccessAllowed,
     };
@@ -2240,6 +2242,64 @@ mod getters {
         pub fn unique_gift_info(&self) -> Option<&types::UniqueGiftInfo> {
             match &self.kind {
                 UniqueGiftInfo(MessageUniqueGiftInfo { unique_gift }) => Some(unique_gift),
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn gift_upgrade_sent(&self) -> Option<&types::GiftInfo> {
+            match &self.kind {
+                GiftUpgradeSent(MessageGiftUpgradeSent { gift_upgrade_sent }) => {
+                    Some(gift_upgrade_sent)
+                }
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn chat_owner_left(&self) -> Option<&types::ChatOwnerLeft> {
+            match &self.kind {
+                ChatOwnerLeft(MessageChatOwnerLeft { chat_owner_left }) => Some(chat_owner_left),
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn chat_owner_changed(&self) -> Option<&types::ChatOwnerChanged> {
+            match &self.kind {
+                ChatOwnerChanged(MessageChatOwnerChanged { chat_owner_changed }) => {
+                    Some(chat_owner_changed)
+                }
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn managed_bot_created(&self) -> Option<&types::ManagedBotCreated> {
+            match &self.kind {
+                ManagedBotCreated(MessageManagedBotCreated { managed_bot_created }) => {
+                    Some(managed_bot_created)
+                }
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn poll_option_added(&self) -> Option<&types::PollOptionAdded> {
+            match &self.kind {
+                PollOptionAdded(MessagePollOptionAdded { poll_option_added }) => {
+                    Some(poll_option_added)
+                }
+                _ => None,
+            }
+        }
+
+        #[must_use]
+        pub fn poll_option_deleted(&self) -> Option<&types::PollOptionDeleted> {
+            match &self.kind {
+                PollOptionDeleted(MessagePollOptionDeleted { poll_option_deleted }) => {
+                    Some(poll_option_deleted)
+                }
                 _ => None,
             }
         }
